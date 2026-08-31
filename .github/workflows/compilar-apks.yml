@@ -1,0 +1,61 @@
+name: Compilar APKs FazNexo
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Instalar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar SDK Android 36
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Compilar Cliente
+        run: gradle :cliente:assembleDebug --stacktrace
+
+      - name: Compilar Profissional
+        run: gradle :profissional:assembleDebug --stacktrace
+
+      - name: Localizar APKs
+        run: |
+          echo "=== CLIENTE ==="
+          find cliente/build/outputs -type f -name "*.apk" || true
+          echo "=== PROFISSIONAL ==="
+          find profissional/build/outputs -type f -name "*.apk" || true
+
+      - name: Publicar APK Cliente
+        uses: actions/upload-artifact@v4
+        with:
+          name: FazNexo-Cliente-APK
+          path: cliente/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Publicar APK Profissional
+        uses: actions/upload-artifact@v4
+        with:
+          name: FazNexo-Profissional-APK
+          path: profissional/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
